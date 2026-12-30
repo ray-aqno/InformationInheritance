@@ -1,0 +1,246 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[letterpaper,margin=1.12in,headheight=14pt]{geometry}
+\usepackage{amssymb,booktabs,tikz,microtype}
+\definecolor{navy}{RGB}{27,56,83}
+\definecolor{teal}{RGB}{0,103,99}
+\usepackage[colorlinks,linkcolor=navy,citecolor=teal,urlcolor=teal]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\DeclareMathOperator{\TV}{TV}
+\DeclareMathOperator{\osc}{osc}
+\newcommand{\fail}{\npreceq}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\title[Probe families for deterministic information orders]{Minimal and robust probe families\\for deterministic information orders}
+\date{Revised review draft, December 2026}
+\keywords{Partition refinement, total variation, experimental design, order embeddings, Lean}
+\begin{document}
+\begin{abstract}
+How many input distributions suffice to compare all deterministic observations on a finite state space? We fix a family of distributions before either observation is known and compare the total variation distances each observation induces between the same pairs of inputs. We prove that a family detecting every failure of partition refinement must have full column rank. On $n\ge2$ states, exactly $n$ distributions suffice whenever the common coordinate floor $\varepsilon$ is below $1/n$. We also characterize the joint range of two design parameters. The radius $R$ measures how closely the family covers the vertices of the constrained simplex. The margin $M$ is its worst guaranteed advantage in detecting a failed refinement. For $m\ge n$ distributions, repetitions allowed, $0\le\varepsilon\le1/n$, and $t=1-n\varepsilon$, the attainable pairs satisfy exactly
+\[
+0\le R\le t,\qquad \max\{0,t-\min(n,3)R\}\le M\le t-R.
+\]
+An explicit construction realizes every pair. The rank obstruction and the complete region theorem have machine-checked proofs in Lean 4.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+Two instruments observe the same system. Can the second reproduce every distinction made by the first? With individual states available as inputs, a counterexample consists of two states that the first instrument separates and the second confuses. We study what can be learned when the inputs are distributions and the available comparisons measure how well the instrument distinguishes two such inputs.
+
+Imagine an experiment in which one of two known distributions is selected with equal probability, a state is sampled from it, and an observer sees only the instrument reading. The optimal probability of guessing the selected distribution is $(1+D)/2$, where $D$ is the total variation distance between the reading laws. Indeed, a rule choosing the first distribution on an event $E$ achieves one half plus half the difference in the probabilities of $E$. Maximizing over $E$ gives the formula. A distance advantage of $\gamma$ is therefore an improvement of $\gamma/2$ in optimal success probability for that pair.
+
+Our design consists of a fixed list of input distributions, called \emph{probes}. We ask for one list that works for every pair of instruments. Each failed refinement must be witnessed by some pair from this list. Which pair works can depend on the instruments. We do not allow the analyst to create new mixtures after seeing the observations.
+
+This restriction matters. Arbitrary numerical decoding of a single output law can recover the partition if the input weights are proportional to distinct powers of two. Here the available comparison is coordinatewise ordering of pairwise distances. Our bounds count the distributions needed for that comparison. They do not count samples, decision rules or adaptive queries.
+
+Section~\ref{hull} gives two lists with identical convex hulls and different margins. Permitting arbitrary mixtures would erase this distinction.
+
+The first result explains why the quadratic number of available pairwise scores does not allow a design with fewer probes than states. A missing linear direction hides a specific failure of refinement. The second result gives a sharp tradeoff between a coverage statistic computable in one pass through the design matrix and the margin obtained by optimizing over all comparisons.
+
+\section{Model and related comparisons}
+Let $S$ be a set of $n\ge2$ states. An observation $A$ is a deterministic map on $S$. We can restrict its output alphabet to its image. For a row distribution $p$, write $pA$ for its pushforward. Define
+\[
+ A\preceq B\quad\Longleftrightarrow\quad
+ \forall x,y\in S,\quad B(x)=B(y)\ \Longrightarrow\ A(x)=A(y).
+\]
+Equivalently, $A$ factors through $B$ on attainable readings. The displayed implication makes the assignment $B(x)\mapsto A(x)$ well-defined. Identifying maps with the same fibers gives the partition order with more informative observations higher.
+
+Let $P$ be an $m\times n$ row-stochastic matrix with rows $p_i$, where $m\ge1$. We allow repeated rows. Write
+\[
+ \TV(p,q)=\tfrac12\sum_z\abs{p(z)-q(z)}
+ =\max_E\{p(E)-q(E)\},\qquad D_A(i,j)=\TV(p_i A,p_j A).
+\]
+The maximizing event collects the positive coordinates of $p-q$. Since output events pull back to input events, postprocessing cannot increase TV. Thus $A\preceq B$ implies $D_A\le D_B$ entrywise. Call $P$ \emph{complete} if the converse holds for all $A,B$. Define
+\begin{equation}\label{margin}
+ M(P)=\min_{A\fail B}\ \max_{1\le i,j\le m}
+ \bigl[D_A(i,j)-D_B(i,j)\bigr].
+\end{equation}
+The scores depend only on the finite set of partitions. Self-pairs give zero advantage, so $M(P)\ge0$. Completeness is equivalent to $M(P)>0$.
+
+\subsection*{Relation to earlier work}
+Malacaria \cite[Theorems~1--3]{mal} characterizes partition refinement through quantitative criteria across priors. Reading \cite[Proposition~3.4]{reading} treats monotone coordinates that reverse every subcritical pair of a finite order. Our coordinates share the same generating rows. This dependence is crucial to the lower bound.
+
+In the language of channel zonotopes \cite[\S2]{br}, let $A$ also denote the matrix with entries $A_{sz}=\one_{\{A(s)=z\}}$ and $k$ output columns. Then
+\[
+ D_A(i,j)=\max_{u\in[0,1]^k}(p_i-p_j)Au.
+\]
+Indeed each coordinate of $u$ can be chosen to pick out a positive entry of $(p_i-p_j)A$. Thus our test compares support functions in the finite set of directions generated by row differences.
+
+The Dobrushin coefficient maximizes TV between rows \cite{ms}. Subtracting two separately maximized coefficients changes \eqref{margin}. For three point-mass probes, the identity and a map merging exactly two states both have coefficient one, but the identity has advantage one on that merged pair.
+
+\section{Rank and minimum size}
+\begin{theorem}\label{rank}
+If $P$ is complete, it has column rank $n$. In particular $m\ge n$.
+\end{theorem}
+\begin{proof}
+Suppose some nonconstant function $v$ has equal expectation under every row. Translate and scale $v$ so its minimum is zero at $y$ and its maximum is one at $x$. Let $A$ indicate membership in $\{x\}$ and let $B$ merge $x,y$ while leaving all other states distinct. Then $A\fail B$.
+
+The function $g=v-\one_{\{x\}}$ takes values in $[0,1]$ and vanishes at both $x$ and $y$. Hence it factors through $B$. For any two rows $p,q$,
+\[
+ \TV(pA,qA)=\abs{p(x)-q(x)}=\abs{(p-q)g}\le\TV(pB,qB).
+\]
+The inequality follows by bounding the signed sum against a $[0,1]$-valued function by the positive and negative masses of the output difference. Thus no pair detects the failure. A nonzero vector in the kernel of $P$ supplies just such a nonconstant function, since $P$ preserves constants.
+\end{proof}
+
+Writing $\osc(v)=\max v-\min v$, the argument also yields
+\[
+ M(P)\le\inf_{\osc(v)=1}\osc(Pv).
+\]
+For any such $v$, subtract its minimum and use the same $A,B,g$. The triangle inequality bounds $\TV(pA,qA)-\TV(pB,qB)$ by $\abs{(p-q)v}$. Maximizing over row pairs and taking the infimum gives the claim.
+
+\begin{theorem}\label{minimum}
+Fix $0\le\varepsilon<1/n$ and $t=1-n\varepsilon$. Among matrices with every entry at least $\varepsilon$, the least number of rows permitting $M(P)\ge\gamma$ is $n$ for each $0<\gamma\le t$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{rank} gives necessity. Use the $n$ canonical rows $v_x=\varepsilon\one+t e_x$, where $e_x$ is unit mass at $x$. For $A\fail B$, choose $x,y$ separated by $A$ and merged by $B$. The shared background cancels. The two output distances are $t$ and zero, respectively. No admissible pair has TV greater than $t$ because the rows share at least $n\varepsilon$ mass.
+\end{proof}
+For positive floors the square canonical matrix coincides with generalized randomized response \cite[\S4]{kbr}. The corresponding privacy parameter $\alpha$ satisfies $\exp(\alpha)=(1-(n-1)\varepsilon)/\varepsilon$. Here its rows act as input priors. For $t>0$, writing $p=\varepsilon\one+tq$ parametrizes the constrained simplex by the ordinary simplex and scales all TV differences by $t$. At saturation, $\varepsilon=1/n$, only the uniform law remains.
+
+\section{Testing a given matrix}
+For $x\in C$ and $y\notin C$, write $A_C$ for the binary membership test and $B_{xy}$ for the merge of just $x,y$.
+\begin{proposition}\label{cuts}
+The minimum in \eqref{margin} is unchanged when restricted to $(A_C,B_{xy})$ as above.
+\end{proposition}
+\begin{proof}
+Every such pair fails refinement. Conversely, for $A\fail B$ select states $x,y$ separated by $A$ and merged by $B$. Let $C$ be the fiber of $A$ containing $x$. Then $A_C\preceq A$ and $B\preceq B_{xy}$. The reduced advantage is at most the original one on each pair of rows, hence also after maximization.
+\end{proof}
+This specializes the subcritical-pair principle of \cite{reading}. A binary cut is an atom and a single merge a coatom, so decreasing the cut or increasing the merge strictly restores the order. Conversely, for a failure minimal under these changes both replacements in the proof must preserve the original partitions.
+
+For $d=p_i-p_j$ write $d(C)=\sum_{z\in C}d_z$. Aggregating the two coordinates gives the reduced advantage
+\[
+ \abs{d(C)}-\tfrac12\left(\abs{d_x+d_y}+
+ \sum_{z\notin\{x,y\}}\abs{d_z}\right).
+\]
+Complement symmetry leaves $\binom n2 2^{n-2}$ challenges. For each challenge a row pair wins precisely when $\abs{d(C)}$ exceeds $d(F)$ for every event $F$ containing both or neither of $x,y$. The two possible signs of the cut contrast give two open convex cones in the zero-sum subspace. Completeness requires the row differences to meet each such union.
+
+\subsection*{Full rank is insufficient}
+Divide the rows $(1,1,8),(2,3,5),(3,4,3)$ by ten. The determinant is $-0.01$. The first two columns increase in the same order, so merging them preserves every pairwise TV distance. The identity has no strict advantage over this merge.
+
+\subsection*{Equality tests can miss strict reversals}
+An equality-only test detects failure when some pair has identical output laws under $B$ but distinct laws under $A$. Consider
+\[
+ P=\frac1{40}\begin{pmatrix}30&5&5\\4&32&4\\4&4&32\end{pmatrix}.
+\]
+The identity fails to factor through the merge of states 1 and 2, yet the third masses are all different, so that merge leaves every pair of rows distinct.
+
+In contrast, $M(P)=5/8$. In units of $1/40$, the first two rows differ by $(26,-27,1)$. Any cut separating states 1 and 2 gives distance at least 26 and merging them gives distance 1. The same reasoning applies to states 1 and 3. Rows 2 and 3 give distances 28 and zero for challenges on their pair. For the cut isolating state 1 versus merging states 1 and 2, the three row pairs $12,13,23$ give advantages $25,-1,-28$, respectively. Proposition~\ref{cuts} proves the claim.
+
+\section{The attainable region}
+For $0\le\varepsilon\le1/n$, let $t=1-n\varepsilon$. Measure coverage by the largest distance from a canonical vertex to its nearest available row:
+\begin{equation}\label{radius}
+ R(P)=\max_x\min_i\TV(p_i,v_x)
+ =t-\min_x\max_i(p_i(x)-\varepsilon).
+\end{equation}
+Indeed $v_x$ can exceed $p_i$ only at $x$. Computing $R$ takes one pass through the matrix.
+\begin{theorem}\label{region}
+Fix $m\ge n\ge2$, $0\le\varepsilon\le 1/n$, and $t=1-n\varepsilon$. Among $m$-row designs with coordinate floor $\varepsilon$, allowing repeated rows, the attainable pairs of exact radius $R$ and exact margin $M$ are precisely
+\begin{equation}\label{strip}
+0\le R\le t,\qquad \max\{0,t-\min(n,3)R\}\le M\le t-R.
+\end{equation}
+\end{theorem}
+\begin{proof}[Proof of necessity]
+Equation~\eqref{radius} gives $0\le R\le t$. Choose a state $x$ with the smallest column maximum. Compare its indicator against a constant reading. The best advantage is the range of column $x$, at most $t-R$.
+
+For a failure choose $x,y$ separated by $A$ and merged by $B$. Choose $p,q$ within $R$ of $v_x,v_y$ respectively. Data processing and the triangle inequality give $\TV(pA,qA)\ge t-2R$. Both output laws under $B$ contain the pushed-forward floor and at least $t-R$ additional mass at the shared reading. Since $\TV(u,v)=1-\sum_z\min(u_z,v_z)$, the overlap of at least $n\varepsilon+t-R=1-R$ gives $\TV(pB,qB)\le R$. This proves the lower bound $t-3R$. With two states $B$ is constant, improving it to $t-2R$. Self-pairs give nonnegativity.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=4.6cm,y=2.85cm,font=\small]
+\foreach \k/\offset/\lab in {2/0/{Two states},3/1.43/{Three or more states}}{
+\begin{scope}[shift={(\offset,0)}]
+\fill[teal!14] (0,1)--(1,0)--({1/\k},0)--cycle;
+\draw[->] (0,0)--(1.12,0) node[right]{$R/t$};
+\draw[->] (0,0)--(0,1.14) node[above]{$M/t$};
+\draw[navy,thick] (0,1)--(1,0) node[midway,above right]{$1-R/t$};
+\draw[teal,thick,dashed] (0,1)--({1/\k},0)--(1,0);
+\draw ({1/\k},0)--++(0,-.035) node[below]{$1/\k$};
+\draw (1,0)--++(0,-.035) node[below]{$1$};
+\node[left] at (0,1) {$1$};
+\node[below left] at (0,0) {$0$};
+\node at (.53,1.16) {\lab};
+\end{scope}}
+\end{tikzpicture}
+\caption{Attainable pairs for $t>0$, including both edges. The dashed lower edge has initial slope $-2$ or $-3$. At saturation only the unnormalized origin remains.}\label{fig}
+\end{figure}
+
+\begin{proof}[Proof of sufficiency in Theorem~\ref{region}]
+Put $k=\min(n,3)$ and set
+\[
+ a=t-R,\qquad d=\frac{a-M}{k-1}.
+\]
+By \eqref{strip}, $0\le d\le R$ and $d\le a$. Choose distinct $x,y$. Choose a third state $z$ if available, otherwise put $z=y$. Define $H(x)=z$, $H(y)=x$ and $H(i)=i$ elsewhere. Use one row per state:
+\begin{equation}\label{rows}
+ p_i=\varepsilon\one+(R-d)e_y+a e_i+d e_{H(i)}.
+\end{equation}
+Each row sums to $n\varepsilon+R+a=1$ and respects the floor. Every diagonal excess is at least $a$. In column $x$ the maximum excess is exactly $a$, since the only competing contribution is $d\le a$. Thus the radius is $t-a=R$.
+
+The common background in \eqref{rows} cancels. For a cut separating $i,j$, rows $i,j$ give a contrast of magnitude at least $a-d$. Merging $i,j$ cancels the diagonal contribution, leaving distance at most $d$, or zero in the binary case. By Proposition~\ref{cuts} the guaranteed margin is at least $a-(k-1)d=M$.
+
+For tightness isolate $x$ and merge $x,y$. When $n\ge3$ the residual event masses are
+\[
+\begin{array}{lcc}
+\toprule
+\text{Row}&\text{Cut }\{x\}&\text{Merged event }\{x,y\}\\
+\midrule
+ x&a&a\\ y&d&a+d\\ \text{Any other state}&0&0\\
+\bottomrule
+\end{array}
+\]
+The merged event is observable after the merge. Its contrast bounds the advantage on rows $x,y$ above by $(a-d)-d=M$. Against an outside row either distinguished row gives nonpositive advantage. Two outside rows give zero cut contrast. For $n=2$ the merge is constant and the cut difference is $a-d=M$. Repeating any rows preserves both extrema, giving every $m\ge n$.
+\end{proof}
+
+For example, at $n=3$, $\varepsilon=0.1$ and $R=0.2$, the interval of margins is $[0.1,0.5]$. Choosing $M=0.3$ gives $a=0.5$, $d=0.1$ and rows $(0.6,0.2,0.2)$, $(0.2,0.7,0.1)$ and $(0.1,0.2,0.7)$.
+
+\section{What coverage leaves undetermined}\label{hull}
+Let $K$ be the row hull and $\Delta_\varepsilon$ the floor-constrained simplex. Their TV Hausdorff distance equals $R$. Indeed $K\subseteq\Delta_\varepsilon$, and the distance from any vertex $v_x$ to an admissible row is affine in that row. Minimizing over $K$ gives the row minimum. For any mixture of vertices, mixing their nearest rows in the same proportions gives a point in $K$ within $R$ by convexity of TV. This connects \eqref{radius} to the input-equivalence geometry of Nasser \cite{nasser}.
+
+The margin retains information lost on passing to the hull. Consider four-row designs on three states with zero floor. All row entries in the table are in quarters.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Design & Common rows & Fourth row & $R$ & $M$\\
+\midrule
+$P$ & $(0,0,4),(0,2,2),(2,2,0)$ & $(0,1,3)$ & $1/2$ & $0$\\
+$Q$ & $(0,0,4),(0,2,2),(2,2,0)$ & $(1,1,2)$ & $1/2$ & $1/4$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both fourth rows are midpoints of common rows. In $P$ the first two columns vary in the same order, so merging these states preserves all row-pair distances. In $Q$ the common rows supply transfers for pairs $1,3$ and $2,3$. Rows 2 and 4 supply a transfer of $1/4$ for states 1 and 2. These pairs witness every failure with advantage at least $1/4$. For the cut isolating state 1 versus merging 1 and 2, the only positive advantage comes from rows 2 and 4. Thus $M(Q)=1/4$. The designs have the same row hull but differ even in completeness.
+
+\section{Formal verification and limitations}
+The accompanying Lean 4.19.0 development uses Mathlib v4.19.0. It represents accessibility by reverse inclusion of kernels, and TV by a supremum over events. The following declarations belong to the namespace \code{InformationInheritance}.
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Result & Lean declaration\\
+\midrule
+Theorem~\ref{rank} & \code{Tests.full_rank}\\
+Theorem~\ref{minimum} & \code{minimum_positive_margin}\\
+Proposition~\ref{cuts} & \code{margin_iff_cuts}\\
+Theorem~\ref{region} & \code{Region.attainable_iff}\\
+Construction & \code{Region.Design.radius}, \code{Region.Design.exact_margin}\\
+\bottomrule
+\end{tabular}
+\end{center}
+For finite partitions and row pairs, the extrema are attained. Thus for a nonnegative real threshold $\gamma$, \code{Margin} at $\gamma$ means $\gamma\le M(P)$, and \code{Tests variation} means $M(P)>0$. The predicate \code{Region.Realizes} specifies the least covering radius and greatest feasible margin at the prescribed floor.
+
+The formal rank proof uses the constant-expectation obstruction. The quantitative oscillation bound, decision interpretation and hull discussion are analytical arguments outside these Lean proofs. The asymmetric three-row example has a formal margin guarantee of $1/2$. The exact $5/8$ calculation is given above. The accompanying scripts check both numerical examples by rational enumeration and exercise the direct construction in 272 test cases. The proof of the region does not depend on these tests.
+
+\section{Discussion}
+If the target is $\gamma>0$, coverage suffices whenever $\gamma+\min(n,3)R\le t$ and the target is impossible whenever $\gamma+R>t$. Between these bounds Theorem~\ref{region} supplies designs meeting and missing the target at identical radius. No rule based on radius alone can decide all such cases. Whether the full matrix admits an efficient exact test remains open in this study.
+
+The common component of \eqref{rows} is related to shared-mass decompositions \cite{balle}. It need not be maximal. Its role here is to set the coverage while the remaining components control contrast. If each row is perturbed by at most $\delta$ in TV, each output distance changes by at most $2\delta$ by data processing and the triangle inequality. Taking maxima and minima in \eqref{margin} then bounds the change in margin by $4\delta$. This concerns changes in a fixed design. Translating a population margin into a sample guarantee would require a statistical observation model.
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{balle} B. Balle, J. Bell, A. Gascón and K. Nissim, \emph{The privacy blanket of the shuffle model}, 2019, \href{https://arxiv.org/abs/1903.02837}{arXiv:1903.02837}.
+\bibitem{br} N. Bertschinger and J. Rauh, \emph{The Blackwell relation defines no lattice}, 2014, \href{https://arxiv.org/abs/1401.3146}{arXiv:1401.3146}.
+\bibitem{kbr} P. Kairouz, K. Bonawitz and D. Ramage, \emph{Discrete distribution estimation under local privacy}, \href{https://proceedings.mlr.press/v48/kairouz16.html}{Proc. Machine Learning Research \textbf{48} (2016), 2436--2444}.
+\bibitem{ms} A. Makur and J. Singh, \emph{Doeblin coefficients and related measures}, 2024, \href{https://arxiv.org/abs/2309.08475v2}{arXiv:2309.08475v2}.
+\bibitem{mal} P. Malacaria, \emph{Algebraic foundations for information theoretical, probabilistic and guessability measures of information flow}, 2011, \href{https://arxiv.org/abs/1101.3453}{arXiv:1101.3453}.
+\bibitem{nasser} R. Nasser, \emph{On the input-degradedness and input-equivalence between channels}, 2017, \href{https://arxiv.org/abs/1702.00727}{arXiv:1702.00727}.
+\bibitem{reading} N. Reading, \emph{The order dimension of the poset of regions in a hyperplane arrangement}, 2003, \href{https://arxiv.org/abs/math/0305336}{arXiv:math/0305336}.
+\end{thebibliography}
+\end{document}
