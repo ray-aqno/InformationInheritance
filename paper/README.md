@@ -19,3 +19,5 @@ python3 docs/check_region.py
 ```
 
 The Lean theorem map is in Section 8. The accompanying Python programs use only the standard library. Section 3's quantitative observation and Section 7's discussion of convex hulls are mathematical deductions outside the Lean proofs. The literature assessment is in docs/final-priority.md.
+
+The files in this directory are not covered by the repository's Apache 2.0 license. All rights are reserved.

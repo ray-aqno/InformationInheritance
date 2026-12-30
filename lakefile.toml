@@ -1,4 +1,5 @@
 name = "InformationInheritance"
+license = "Apache-2.0"
 defaultTargets = ["InformationInheritance"]
 
 [[require]]

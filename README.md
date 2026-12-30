@@ -219,3 +219,11 @@ The [mathematical and novelty review](docs/pre-drafting-review.md) records verif
 ## Final targeted priority check
 
 [Final assessment](docs/final-priority.md) covers the full attainable region, rank obstruction, closest precedents and a finite-family example distinguishing the margin from convex-hull geometry.
+
+## License
+
+The Lean sources, Python scripts, build files and documentation are licensed
+under the [Apache License 2.0](LICENSE), the license used by Mathlib.
+
+The manuscript and review materials in [paper/](paper/) are excluded from that
+license. All rights to them are reserved while the work is unpublished.
